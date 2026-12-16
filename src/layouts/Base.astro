@@ -13,6 +13,9 @@ interface Props {
   noindex?: boolean;
 }
 const { titulo, descripcion = sitio.descripcion, imagen, jsonld, noindex = false } = Astro.props;
+// Modo demo: toda la web va con noindex. Al pasar a un dominio de cliente real, poner DEMO a false (las páginas con `noindex` seguirán sin indexarse).
+const DEMO = true;
+const robots = DEMO ? 'noindex, nofollow' : noindex ? 'noindex' : undefined;
 const canonica = new URL(Astro.url.pathname, Astro.site).href;
 const tituloCompleto = titulo.includes(sitio.nombre) ? titulo : `${titulo} | ${sitio.nombre}`;
 const og = imagen ? new URL(imagen, Astro.site).href : undefined;
@@ -29,7 +32,7 @@ const datos = jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [];
     <link rel="canonical" href={canonica} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#f8f9fa" />
-    {noindex && <meta name="robots" content="noindex" />}
+    {robots && <meta name="robots" content={robots} />}
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_ES" />
     <meta property="og:site_name" content={sitio.nombre} />

@@ -32,7 +32,7 @@
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-anadir]');
     if (!b) return;
     const id = b.dataset.anadir!, stock = Number(b.dataset.stock || '1'), nombre = b.dataset.nombre || 'El reloj';
-    if (anadir(id, stock)) mostrar(`<span>${nombre} está en tu carrito.</span><a href="/carrito/">Ver el carrito</a>`);
+    if (anadir(id, stock)) { navigator.vibrate?.(15); mostrar(`<span>${nombre} está en tu carrito.</span><a href="/carrito/">Ver el carrito</a>`); }
     else mostrar(`<span>Ya tienes todas las unidades disponibles en el carrito.</span><a href="/carrito/">Verlo</a>`);
   });
 

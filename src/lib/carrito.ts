@@ -41,9 +41,20 @@ export function anadir(id: string, stock: number): boolean {
 
 export const totalArticulos = () => leerCarrito().reduce((s, l) => s + l.cantidad, 0);
 
+// Quita del carrito y del comparador los relojes que ya no están en el catálogo (por si cambia). Solo guarda si hubo cambios.
+export function sincronizarConCatalogo(validos: Resumen[]) {
+  const ids = new Set(validos.map((r) => r.id));
+  const lineas = leerCarrito();
+  const limpias = lineas.filter((l) => l && ids.has(l.id) && Number.isFinite(l.cantidad) && l.cantidad > 0);
+  if (limpias.length !== lineas.length) guardarCarrito(limpias);
+  const comparar = leerComparar();
+  const limpiasC = comparar.filter((id) => ids.has(id));
+  if (limpiasC.length !== comparar.length) guardarComparar(limpiasC);
+}
+
 let catalogo: Promise<Resumen[]> | null = null;
 export function cargarCatalogo(): Promise<Resumen[]> {
-  catalogo ??= fetch('/datos/relojes.json').then((r) => r.json());
+  catalogo ??= fetch('/datos/relojes.json').then((r) => r.json() as Promise<Resumen[]>).then((c) => { sincronizarConCatalogo(c); return c; });
   return catalogo;
 }
 

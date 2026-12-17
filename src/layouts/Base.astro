@@ -31,7 +31,17 @@ const datos = jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [];
     <meta name="description" content={descripcion} />
     <link rel="canonical" href={canonica} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#f8f9fa" />
+    <meta name="theme-color" content="#f8f9fa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c1420" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      // Modo claro u oscuro antes de pintar: lo que eligió el visitante con el botón o, si no, el del sistema.
+      (function () {
+        var d = document.documentElement, t = null;
+        try { t = localStorage.getItem('tema'); } catch (e) {}
+        if (t === 'claro' || t === 'oscuro') d.dataset.tema = t;
+        d.dataset.esOscuro = String(t ? t === 'oscuro' : window.matchMedia('(prefers-color-scheme: dark)').matches);
+      })();
+    </script>
     {robots && <meta name="robots" content={robots} />}
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_ES" />

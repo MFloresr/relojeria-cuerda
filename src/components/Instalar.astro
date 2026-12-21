@@ -1,0 +1,60 @@
+---
+// Botón «Instalar como app»: solo aparece si el navegador lo permite (Chrome, Edge, Android) o en iPhone/iPad,
+// donde abre los pasos de «Añadir a pantalla de inicio». Reutiliza el aspecto del botón de tema (.tema).
+---
+
+<button class="tema instalar" type="button" hidden aria-label="Instalar la web como app" title="Instalar como app">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" /></svg>
+</button>
+
+<dialog class="instalar-ios" aria-labelledby="instalar-ios-titulo">
+  <h2 id="instalar-ios-titulo">Instala esta web en tu iPhone</h2>
+  <ol>
+    <li>Abre esta página en <strong>Safari</strong>.</li>
+    <li>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li>
+    <li>Elige <strong>«Añadir a pantalla de inicio»</strong> y confirma.</li>
+  </ol>
+  <p>Se abrirá como una app, a pantalla completa.</p>
+  <form method="dialog"><button class="instalar-cerrar">Entendido</button></form>
+</dialog>
+
+<style is:global>
+.tema.instalar[hidden] { display: none !important; }
+.tema.instalar::after { display: none !important; }
+.tema.instalar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: none; }
+.instalar-ios { margin: auto; width: min(24rem, calc(100vw - 2rem)); padding: 1.5rem; border: 1px solid color-mix(in srgb, CanvasText 25%, transparent); border-radius: 16px; background: Canvas; color: CanvasText; font: inherit; }
+.instalar-ios::backdrop { background: rgba(0, 0, 0, 0.6); }
+.instalar-ios h2 { margin: 0 0 .75rem; font-size: 1.25rem; line-height: 1.2; }
+.instalar-ios ol { padding-left: 1.25rem; line-height: 1.6; }
+.instalar-ios p { opacity: .8; font-size: .95rem; }
+.instalar-cerrar { min-height: 44px; width: 100%; margin-top: .5rem; border: 0; border-radius: 10px; background: CanvasText; color: Canvas; font: inherit; font-weight: 700; cursor: pointer; }
+</style>
+
+<script>
+  type Aviso = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+  const w = window as unknown as { __instalacion?: Aviso | null };
+  const boton = document.querySelector<HTMLButtonElement>('.instalar');
+  const dialogo = document.querySelector<HTMLDialogElement>('.instalar-ios');
+  const instalada = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const esIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  function pintar() {
+    if (boton) boton.hidden = instalada || !(w.__instalacion || esIos);
+  }
+  window.addEventListener('instalacion-cambio', pintar);
+  pintar();
+
+  boton?.addEventListener('click', async () => {
+    const aviso = w.__instalacion;
+    if (!aviso) { if (esIos) dialogo?.showModal(); return; }
+    w.__instalacion = null; // el aviso solo se puede usar una vez
+    pintar();
+    await aviso.prompt();
+    await aviso.userChoice;
+  });
+
+  // El service worker solo se registra en la versión publicada
+  if ('serviceWorker' in navigator && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); });
+  }
+</script>

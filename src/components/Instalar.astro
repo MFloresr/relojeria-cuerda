@@ -1,18 +1,28 @@
 ---
-// Botón «Instalar como app»: solo aparece si el navegador lo permite (Chrome, Edge, Android) o en iPhone/iPad,
-// donde abre los pasos de «Añadir a pantalla de inicio». Reutiliza el aspecto del botón de tema (.tema).
+// Botón «Instalar como app». Siempre está a la vista (salvo si ya está instalada): si el navegador ofrece instalarla
+// (Chrome, Edge, Android) lanza su cuadro; si no, abre unos pasos según el dispositivo (iPhone, Android u ordenador).
+// Reutiliza el aspecto del botón de tema (.tema).
 ---
 
-<button class="tema instalar" type="button" hidden aria-label="Instalar la web como app" title="Instalar como app">
+<button class="tema instalar" type="button" aria-label="Instalar la web como app" title="Instalar como app">
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" /></svg>
 </button>
 
 <dialog class="instalar-ios" aria-labelledby="instalar-ios-titulo">
-  <h2 id="instalar-ios-titulo">Instala esta web en tu iPhone</h2>
-  <ol>
+  <h2 id="instalar-ios-titulo">Instala esta web como app</h2>
+  <ol class="paso-ios">
     <li>Abre esta página en <strong>Safari</strong>.</li>
     <li>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).</li>
     <li>Elige <strong>«Añadir a pantalla de inicio»</strong> y confirma.</li>
+  </ol>
+  <ol class="paso-android">
+    <li>Abre esta página en <strong>Chrome</strong> (no desde dentro de WhatsApp, Instagram u otra app).</li>
+    <li>Pulsa el menú <strong>⋮</strong> de arriba a la derecha.</li>
+    <li>Elige <strong>«Instalar aplicación»</strong> o <strong>«Añadir a la pantalla de inicio»</strong>.</li>
+  </ol>
+  <ol class="paso-otro">
+    <li>Usa <strong>Chrome</strong> o <strong>Edge</strong>.</li>
+    <li>Pulsa el icono de instalar que sale a la derecha de la barra de direcciones, o el menú <strong>⋮</strong> y <strong>«Instalar…»</strong>.</li>
   </ol>
   <p>Se abrirá como una app, a pantalla completa.</p>
   <form method="dialog"><button class="instalar-cerrar">Entendido</button></form>
@@ -25,7 +35,8 @@
 .instalar-ios { margin: auto; width: min(24rem, calc(100vw - 2rem)); padding: 1.5rem; border: 1px solid color-mix(in srgb, CanvasText 25%, transparent); border-radius: 16px; background: Canvas; color: CanvasText; font: inherit; }
 .instalar-ios::backdrop { background: rgba(0, 0, 0, 0.6); }
 .instalar-ios h2 { margin: 0 0 .75rem; font-size: 1.25rem; line-height: 1.2; }
-.instalar-ios ol { padding-left: 1.25rem; line-height: 1.6; }
+.instalar-ios ol { display: none; padding-left: 1.25rem; line-height: 1.6; }
+.instalar-ios[data-p='ios'] .paso-ios, .instalar-ios[data-p='android'] .paso-android, .instalar-ios[data-p='otro'] .paso-otro { display: block; }
 .instalar-ios p { opacity: .8; font-size: .95rem; }
 .instalar-cerrar { min-height: 44px; width: 100%; margin-top: .5rem; border: 0; border-radius: 10px; background: CanvasText; color: Canvas; font: inherit; font-weight: 700; cursor: pointer; }
 </style>
@@ -37,18 +48,18 @@
   const dialogo = document.querySelector<HTMLDialogElement>('.instalar-ios');
   const instalada = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   const esIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const esAndroid = /android/i.test(navigator.userAgent);
 
-  function pintar() {
-    if (boton) boton.hidden = instalada || !(w.__instalacion || esIos);
-  }
-  window.addEventListener('instalacion-cambio', pintar);
-  pintar();
+  // Con la web ya instalada el botón sobra; en cualquier otro caso está siempre a la vista
+  if (boton) boton.hidden = instalada;
 
   boton?.addEventListener('click', async () => {
     const aviso = w.__instalacion;
-    if (!aviso) { if (esIos) dialogo?.showModal(); return; }
+    if (!aviso) {
+      if (dialogo) { dialogo.dataset.p = esIos ? 'ios' : esAndroid ? 'android' : 'otro'; dialogo.showModal(); }
+      return;
+    }
     w.__instalacion = null; // el aviso solo se puede usar una vez
-    pintar();
     await aviso.prompt();
     await aviso.userChoice;
   });
